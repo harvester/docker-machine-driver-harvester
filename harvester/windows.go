@@ -38,12 +38,12 @@ func checkOS(os string) error {
 	case "", osLinux, osWindows:
 		return nil
 	default:
-		return fmt.Errorf("unsupported harvester os %q, must be %s or %s", os, osLinux, osWindows)
+		return fmt.Errorf("unsupported harvester guest OS %q, must be %s or %s", os, osLinux, osWindows)
 	}
 }
 
 func (d *Driver) isWindows() bool {
-	return strings.EqualFold(d.OS, osWindows)
+	return strings.ToLower(d.GuestOS) == osWindows
 }
 
 // windowsHostname returns the hostname Rancher asked for in the Cloudbase-Init
@@ -74,12 +74,8 @@ func (d *Driver) ConfigureWindows(vm *kubevirtv1.VirtualMachine, hostname string
 		return
 	}
 	enabled := func() *kubevirtv1.FeatureState {
-		t := true
-		return &kubevirtv1.FeatureState{Enabled: &t}
+		return &kubevirtv1.FeatureState{Enabled: new(true)}
 	}
-	spinlocks := uint32(8191)
-	present := true
-	notPresent := false
 
 	if vm.Labels == nil {
 		vm.Labels = map[string]string{}
@@ -99,12 +95,12 @@ func (d *Driver) ConfigureWindows(vm *kubevirtv1.VirtualMachine, hostname string
 		spec.Domain.Features = &kubevirtv1.Features{}
 	}
 	features := spec.Domain.Features
-	features.ACPI = kubevirtv1.FeatureState{Enabled: &present}
+	features.ACPI = kubevirtv1.FeatureState{Enabled: new(true)}
 	features.APIC = &kubevirtv1.FeatureAPIC{FeatureState: *enabled()}
 	features.Hyperv = &kubevirtv1.FeatureHyperv{
 		Relaxed:    enabled(),
 		VAPIC:      enabled(),
-		Spinlocks:  &kubevirtv1.FeatureSpinlocks{FeatureState: *enabled(), Retries: &spinlocks},
+		Spinlocks:  &kubevirtv1.FeatureSpinlocks{FeatureState: *enabled(), Retries: new(uint32(8191))},
 		VPIndex:    enabled(),
 		SyNIC:      enabled(),
 		SyNICTimer: &kubevirtv1.SyNICTimer{FeatureState: *enabled(), Direct: enabled()},
@@ -116,8 +112,8 @@ func (d *Driver) ConfigureWindows(vm *kubevirtv1.VirtualMachine, hostname string
 	spec.Domain.Clock = &kubevirtv1.Clock{
 		ClockOffset: kubevirtv1.ClockOffset{UTC: &kubevirtv1.ClockOffsetUTC{}},
 		Timer: &kubevirtv1.Timer{
-			HPET:   &kubevirtv1.HPETTimer{Enabled: &notPresent},
-			Hyperv: &kubevirtv1.HypervTimer{Enabled: &present},
+			HPET:   &kubevirtv1.HPETTimer{Enabled: new(false)},
+			Hyperv: &kubevirtv1.HypervTimer{Enabled: new(true)},
 			PIT:    &kubevirtv1.PITTimer{TickPolicy: kubevirtv1.PITTickPolicyDelay},
 			RTC:    &kubevirtv1.RTCTimer{TickPolicy: kubevirtv1.RTCTickPolicyCatchup},
 		},
@@ -139,14 +135,14 @@ func (d *Driver) ConfigureWindows(vm *kubevirtv1.VirtualMachine, hostname string
 
 	// Like the windows-image-optimized template: SMM on, unless the EFI
 	// settings already chose a value, and 256Mi of reserved memory unless the
-	// user set one.
+	// user set one with harvester-reserved-memory-size.
 	if features.SMM == nil {
 		features.SMM = enabled()
 	}
 	if vm.Annotations == nil {
 		vm.Annotations = map[string]string{}
 	}
-	if _, ok := vm.Annotations[reservedMemoryAnnotationKey]; !ok {
+	if _, ok := vm.Annotations[reservedMemoryAnnotationKey]; !ok && d.ReservedMemorySize == "" {
 		vm.Annotations[reservedMemoryAnnotationKey] = windowsReservedMemory
 	}
 }

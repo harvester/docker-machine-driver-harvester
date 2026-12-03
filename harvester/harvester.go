@@ -87,8 +87,8 @@ type Driver struct {
 
 	EnableTPM bool
 
-	// OS is the guest operating system of the machine image (linux or windows).
-	OS string
+	// GuestOS is the guest operating system of the machine image (linux or windows).
+	GuestOS string
 }
 
 func NewDriver(hostName, storePath string) *Driver {

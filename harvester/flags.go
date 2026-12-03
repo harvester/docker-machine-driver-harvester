@@ -20,7 +20,7 @@ const (
 	defaultReservedMemorySize = -1 // -1 means no input
 	defaultDiskBus            = "virtio"
 	defaultNetworkModel       = "virtio"
-	defaultOS                 = osLinux
+	defaultGuestOS            = osLinux
 )
 
 func (d *Driver) GetCreateFlags() []mcnflag.Flag {
@@ -228,10 +228,10 @@ func (d *Driver) GetCreateFlags() []mcnflag.Flag {
 		// flag by that suffix and, for "windows", writes the Rancher install
 		// script as a Cloudbase-Init cloud-config (C:\install.ps1 + set_hostname).
 		mcnflag.StringFlag{
-			EnvVar: "HARVESTER_OS",
-			Name:   "harvester-os",
+			EnvVar: "HARVESTER_GUEST_OS",
+			Name:   "harvester-guest-os",
 			Usage:  "guest operating system of the machine image: linux or windows",
-			Value:  defaultOS,
+			Value:  defaultGuestOS,
 		},
 	}
 }
@@ -350,7 +350,7 @@ func (d *Driver) SetConfigFromFlags(flags drivers.DriverOptions) error {
 	d.IOThreadsPolicy = flags.String("harvester-io-threads-policy")
 	d.IOThreadCount = flags.Int("harvester-io-thread-count")
 
-	d.OS = flags.String("harvester-os")
+	d.GuestOS = flags.String("harvester-guest-os")
 	return d.checkConfig()
 }
 

@@ -22,7 +22,7 @@ func TestCheckOS(t *testing.T) {
 
 func TestMergeCloudInitWindows(t *testing.T) {
 	d := NewDriver("m", "")
-	d.OS = osWindows
+	d.GuestOS = osWindows
 	d.CloudConfig = testWindowsCloudInitFilePath
 	d.SSHPublicKey = "ssh-ed25519 AAAA test"
 	d.SSHPassword = "Passw0rd!"
@@ -53,7 +53,7 @@ runcmd:
 
 func TestMergeCloudInitWindowsUser(t *testing.T) {
 	d := NewDriver("m", "")
-	d.OS = osWindows
+	d.GuestOS = osWindows
 	d.SSHUser = "rancher"
 	d.SSHPassword = "Passw0rd!"
 	got, _, err := d.mergeCloudInit()
@@ -86,10 +86,10 @@ func TestConfigureWindows(t *testing.T) {
 	smm := true
 	vm.Spec.Template.Spec.Domain.Features = &kubevirtv1.Features{SMM: &kubevirtv1.FeatureState{Enabled: &smm}}
 
-	(&Driver{OS: osLinux}).ConfigureWindows(vm, "h")
+	(&Driver{GuestOS: osLinux}).ConfigureWindows(vm, "h")
 	assert.Nil(t, vm.Spec.Template.Spec.Domain.Clock, "linux VMs are untouched")
 
-	d := &Driver{OS: osWindows}
+	d := &Driver{GuestOS: osWindows}
 	d.ConfigureWindows(vm, "wincl-pool-x7k2q")
 	d.ConfigureWindows(vm, "wincl-pool-x7k2q") // idempotent
 	spec := vm.Spec.Template.Spec
@@ -116,4 +116,21 @@ func TestConfigureWindows(t *testing.T) {
 	assert.False(t, *spec.Domain.Clock.Timer.HPET.Enabled)
 	assert.NotNil(t, spec.Domain.Clock.UTC)
 	assert.Len(t, spec.Domain.Devices.Inputs, 1)
+}
+
+func TestConfigureWindowsReservedMemoryFlag(t *testing.T) {
+	newVM := func() *kubevirtv1.VirtualMachine {
+		return &kubevirtv1.VirtualMachine{Spec: kubevirtv1.VirtualMachineSpec{Template: &kubevirtv1.VirtualMachineInstanceTemplateSpec{}}}
+	}
+
+	// harvester-reserved-memory-size set: the Windows default is not applied.
+	vm := newVM()
+	(&Driver{GuestOS: osWindows, ReservedMemorySize: "512Mi"}).ConfigureWindows(vm, "")
+	_, ok := vm.Annotations[reservedMemoryAnnotationKey]
+	assert.False(t, ok, "the Windows default does not replace harvester-reserved-memory-size")
+
+	// not set: the Windows default applies, whatever the case of the guest OS value.
+	vm = newVM()
+	(&Driver{GuestOS: "Windows"}).ConfigureWindows(vm, "")
+	assert.Equal(t, windowsReservedMemory, vm.Annotations[reservedMemoryAnnotationKey])
 }

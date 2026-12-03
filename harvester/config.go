@@ -73,7 +73,7 @@ type VGPURequest struct {
 }
 
 func (d *Driver) checkConfig() error {
-	if err := checkOS(d.OS); err != nil {
+	if err := checkOS(d.GuestOS); err != nil {
 		return err
 	}
 	if d.KeyPairName != "" && d.SSHPrivateKeyPath == "" {
