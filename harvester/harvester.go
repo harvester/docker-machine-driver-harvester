@@ -86,6 +86,9 @@ type Driver struct {
 	IsolateEmulatorThread bool
 
 	EnableTPM bool
+
+	// GuestOS is the guest operating system of the machine image (linux or windows).
+	GuestOS string
 }
 
 func NewDriver(hostName, storePath string) *Driver {

@@ -1,0 +1,9 @@
+#cloud-config
+runcmd:
+- powershell C:\install.ps1
+set_hostname: wincl-pool-x7k2q
+write_files:
+- content: H4sIAAAAAAAA/32PywrCMBRE9/2KSxB3aXFbcOGjgitLrbhxE8NYg2kSb1L1880P6G44M3CYWcPseaWT8a5l3MBwGrQkcUw+iGLvXv4Beca1w3NCTCRPEWsVjW4VR+OGDNiQuKcUYl1VrJy+g0t81BgsSu3H6m1clGqASzKnpKwtQ1wIkocp7YwFiU19+TEq5vSzJHkEv8B/7VnT5wuORNdsV5u+2WZy9vwAF198PtVi/gAAAA==
+  encoding: gzip+b64
+  path: C:\install.ps1
+  permissions: "0600"
